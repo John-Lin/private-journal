@@ -35,37 +35,34 @@ class EmbeddingService:
         if self.extractor is not None:
             return
 
-        print("Loading embedding model...", file=sys.stderr)
-        self.extractor = SentenceTransformer(self.model_name)
-        print("Embedding model loaded successfully", file=sys.stderr)
+        try:
+            print("Loading embedding model...", file=sys.stderr)
+            self.extractor = SentenceTransformer(self.model_name)
+            print("Embedding model loaded successfully", file=sys.stderr)
+        except Exception as error:  # noqa: BLE001
+            print(f"Failed to load embedding model: {error}", file=sys.stderr)
+            raise
 
     def generate_embedding(self, text: str) -> list[float]:
         if self.extractor is None:
             self.initialize()
+            assert self.extractor is not None  # initialize() sets or raises
 
-        if self.extractor is None:
-            raise RuntimeError("Embedding model not initialized")
-
-        vector = self.extractor.encode(text, normalize_embeddings=True)
-        return np.asarray(vector, dtype=np.float64).tolist()
+        try:
+            vector = self.extractor.encode(text, normalize_embeddings=True)
+            return np.asarray(vector, dtype=np.float64).tolist()
+        except Exception as error:  # noqa: BLE001
+            print(f"Failed to generate embedding: {error}", file=sys.stderr)
+            raise
 
     def cosine_similarity(self, a: list[float], b: list[float]) -> float:
-        if len(a) != len(b):
-            raise ValueError("Vectors must have same length")
-
-        dot_product = 0.0
-        norm_a = 0.0
-        norm_b = 0.0
-
-        for i in range(len(a)):
-            dot_product += a[i] * b[i]
-            norm_a += a[i] * a[i]
-            norm_b += b[i] * b[i]
-
+        va = np.asarray(a)
+        vb = np.asarray(b)
+        norm_a = np.linalg.norm(va)
+        norm_b = np.linalg.norm(vb)
         if norm_a == 0 or norm_b == 0:
             return 0.0
-
-        return dot_product / ((norm_a**0.5) * (norm_b**0.5))
+        return float(np.dot(va, vb) / (norm_a * norm_b))
 
     def save_embedding(self, file_path: str, embedding_data: EmbeddingData) -> None:
         embedding_path = Path(file_path).with_suffix(".embedding")
