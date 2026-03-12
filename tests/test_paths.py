@@ -3,11 +3,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from private_journal.paths import (
-    resolve_journal_path,
-    resolve_project_journal_path,
-    resolve_user_journal_path,
-)
+from private_journal.paths import resolve_journal_path
+from private_journal.paths import resolve_project_journal_path
+from private_journal.paths import resolve_user_journal_path
 
 
 def test_resolve_journal_path_uses_current_directory_when_reasonable(monkeypatch):

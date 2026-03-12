@@ -6,7 +6,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from private_journal.embeddings import EmbeddingData, EmbeddingService
+from private_journal.embeddings import EmbeddingData
+from private_journal.embeddings import EmbeddingService
 from private_journal.paths import resolve_user_journal_path
 
 
