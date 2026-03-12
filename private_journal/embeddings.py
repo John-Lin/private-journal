@@ -19,14 +19,14 @@ class EmbeddingData(TypedDict):
 
 
 class EmbeddingService:
-    _instance: "EmbeddingService | None" = None
+    _instance: EmbeddingService | None = None
 
     def __init__(self) -> None:
         self.extractor: SentenceTransformer | None = None
         self.model_name = "sentence-transformers/all-MiniLM-L6-v2"
 
     @classmethod
-    def get_instance(cls) -> "EmbeddingService":
+    def get_instance(cls) -> EmbeddingService:
         if cls._instance is None:
             cls._instance = cls()
         return cls._instance
