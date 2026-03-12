@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import sys
 from datetime import datetime, timedelta
 
@@ -44,7 +43,7 @@ class PrivateJournalServer:
             if not any(value is not None for value in thoughts.values()):
                 raise ValueError("At least one thought category must be provided")
 
-            await self.journal_manager.write_thoughts(thoughts)
+            self.journal_manager.write_thoughts(thoughts)
             return "Thoughts recorded successfully."
 
         @self.server.tool(
@@ -65,7 +64,7 @@ class PrivateJournalServer:
                 "type": type,
                 "sections": sections,
             }
-            results = await self.search_service.search(query, options)
+            results = self.search_service.search(query, options)
 
             if len(results) == 0:
                 return "No relevant entries found."
@@ -88,7 +87,7 @@ class PrivateJournalServer:
             description="Read the full content of a specific journal entry by file path.",
         )
         async def read_journal_entry(path: str) -> str:
-            content = await self.search_service.read_entry(path)
+            content = self.search_service.read_entry(path)
             if content is None:
                 raise ValueError("Entry not found")
             return content
@@ -108,7 +107,7 @@ class PrivateJournalServer:
                 "type": type,
                 "dateRange": {"start": start_date},
             }
-            results = await self.search_service.list_recent(options)
+            results = self.search_service.list_recent(options)
 
             if len(results) == 0:
                 return f"No entries found in the last {days} days."
@@ -128,7 +127,7 @@ class PrivateJournalServer:
     def run(self) -> None:
         try:
             print("Checking for missing embeddings...", file=sys.stderr)
-            count = asyncio.run(self.journal_manager.generate_missing_embeddings())
+            count = self.journal_manager.generate_missing_embeddings()
             if count > 0:
                 print(
                     f"Generated embeddings for {count} existing journal entries.",

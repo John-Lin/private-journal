@@ -28,10 +28,9 @@ def setup_manager(monkeypatch):
     shutil.rmtree(user_dir, ignore_errors=True)
 
 
-@pytest.mark.asyncio
-async def test_writes_journal_entry_to_correct_file_structure(setup_manager):
+def test_writes_journal_entry_to_correct_file_structure(setup_manager):
     project_temp_dir, _, journal_manager = setup_manager
-    await journal_manager.write_entry("This is a test journal entry.")
+    journal_manager.write_entry("This is a test journal entry.")
 
     date_string = get_formatted_date(datetime.now())
     day_dir = project_temp_dir / date_string
@@ -47,22 +46,20 @@ async def test_writes_journal_entry_to_correct_file_structure(setup_manager):
     assert md_file.name.endswith(".md")
 
 
-@pytest.mark.asyncio
-async def test_creates_directory_structure_automatically(setup_manager):
+def test_creates_directory_structure_automatically(setup_manager):
     project_temp_dir, _, journal_manager = setup_manager
-    await journal_manager.write_entry("Test entry")
+    journal_manager.write_entry("Test entry")
 
     date_string = get_formatted_date(datetime.now())
     day_dir = project_temp_dir / date_string
     assert day_dir.is_dir()
 
 
-@pytest.mark.asyncio
-async def test_formats_entry_content_correctly(setup_manager):
+def test_formats_entry_content_correctly(setup_manager):
     project_temp_dir, _, journal_manager = setup_manager
     content = "This is my journal entry content."
 
-    await journal_manager.write_entry(content)
+    journal_manager.write_entry(content)
 
     date_string = get_formatted_date(datetime.now())
     day_dir = project_temp_dir / date_string
@@ -86,11 +83,10 @@ async def test_formats_entry_content_correctly(setup_manager):
     assert lines[6] == content
 
 
-@pytest.mark.asyncio
-async def test_handles_multiple_entries_on_same_day(setup_manager):
+def test_handles_multiple_entries_on_same_day(setup_manager):
     project_temp_dir, _, journal_manager = setup_manager
-    await journal_manager.write_entry("First entry")
-    await journal_manager.write_entry("Second entry")
+    journal_manager.write_entry("First entry")
+    journal_manager.write_entry("Second entry")
 
     date_string = get_formatted_date(datetime.now())
     day_dir = project_temp_dir / date_string
@@ -102,10 +98,9 @@ async def test_handles_multiple_entries_on_same_day(setup_manager):
     assert md_files[0].name != md_files[1].name
 
 
-@pytest.mark.asyncio
-async def test_handles_empty_content(setup_manager):
+def test_handles_empty_content(setup_manager):
     project_temp_dir, _, journal_manager = setup_manager
-    await journal_manager.write_entry("")
+    journal_manager.write_entry("")
 
     date_string = get_formatted_date(datetime.now())
     day_dir = project_temp_dir / date_string
@@ -116,11 +111,10 @@ async def test_handles_empty_content(setup_manager):
     assert "---" in file_content
 
 
-@pytest.mark.asyncio
-async def test_writes_project_notes_to_project_directory(setup_manager):
+def test_writes_project_notes_to_project_directory(setup_manager):
     project_temp_dir, _, journal_manager = setup_manager
 
-    await journal_manager.write_thoughts({"project_notes": "The architecture is solid"})
+    journal_manager.write_thoughts({"project_notes": "The architecture is solid"})
 
     date_string = get_formatted_date(datetime.now())
     project_day_dir = project_temp_dir / date_string
@@ -134,11 +128,10 @@ async def test_writes_project_notes_to_project_directory(setup_manager):
     assert "## Feelings" not in content
 
 
-@pytest.mark.asyncio
-async def test_writes_user_thoughts_to_user_directory(setup_manager):
+def test_writes_user_thoughts_to_user_directory(setup_manager):
     _, user_temp_dir, journal_manager = setup_manager
 
-    await journal_manager.write_thoughts(
+    journal_manager.write_thoughts(
         {
             "feelings": "I feel great about this feature",
             "technical_insights": "TypeScript interfaces are powerful",
@@ -157,10 +150,9 @@ async def test_writes_user_thoughts_to_user_directory(setup_manager):
     assert "## Project Notes" not in content
 
 
-@pytest.mark.asyncio
-async def test_handles_thoughts_with_only_user_sections(setup_manager):
+def test_handles_thoughts_with_only_user_sections(setup_manager):
     project_temp_dir, user_temp_dir, journal_manager = setup_manager
-    await journal_manager.write_thoughts(
+    journal_manager.write_thoughts(
         {"world_knowledge": "Learned something interesting"}
     )
 
@@ -173,10 +165,9 @@ async def test_handles_thoughts_with_only_user_sections(setup_manager):
     assert not project_day_dir.exists()
 
 
-@pytest.mark.asyncio
-async def test_handles_thoughts_with_only_project_sections(setup_manager):
+def test_handles_thoughts_with_only_project_sections(setup_manager):
     project_temp_dir, user_temp_dir, journal_manager = setup_manager
-    await journal_manager.write_thoughts({"project_notes": "Pattern works well"})
+    journal_manager.write_thoughts({"project_notes": "Pattern works well"})
 
     date_string = get_formatted_date(datetime.now())
     project_day_dir = project_temp_dir / date_string
@@ -187,15 +178,14 @@ async def test_handles_thoughts_with_only_project_sections(setup_manager):
     assert not user_day_dir.exists()
 
 
-@pytest.mark.asyncio
-async def test_uses_explicit_user_journal_path_when_provided(setup_manager):
+def test_uses_explicit_user_journal_path_when_provided(setup_manager):
     project_temp_dir, _, _ = setup_manager
     custom_user_dir = Path(f"/tmp/custom-user-{datetime.now().timestamp()}")
     custom_user_dir.mkdir(parents=True, exist_ok=True)
     custom_manager = JournalManager(str(project_temp_dir), str(custom_user_dir))
 
     try:
-        await custom_manager.write_thoughts({"feelings": "Testing custom path"})
+        custom_manager.write_thoughts({"feelings": "Testing custom path"})
         date_string = get_formatted_date(datetime.now())
         custom_day_dir = custom_user_dir / date_string
         custom_files = list(custom_day_dir.iterdir())
