@@ -46,7 +46,8 @@ class EmbeddingService:
     def generate_embedding(self, text: str) -> list[float]:
         if self.extractor is None:
             self.initialize()
-            assert self.extractor is not None  # initialize() sets or raises
+        if self.extractor is None:
+            raise RuntimeError("Embedding model failed to initialize")
 
         try:
             vector = self.extractor.encode(text, normalize_embeddings=True)
