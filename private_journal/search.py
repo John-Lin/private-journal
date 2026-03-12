@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 import re
@@ -35,9 +34,7 @@ class SearchService:
         self.project_path = project_path or resolve_project_journal_path()
         self.user_path = user_path or resolve_user_journal_path()
 
-    async def search(
-        self, query: str, options: dict | None = None
-    ) -> list[SearchResult]:
+    def search(self, query: str, options: dict | None = None) -> list[SearchResult]:
         options = options or {}
         limit = int(options.get("limit", 10))
         min_score = float(options.get("minScore", 0.1))
@@ -45,20 +42,18 @@ class SearchService:
         date_range = options.get("dateRange")
         search_type = options.get("type", "both")
 
-        query_embedding = await self.embedding_service.generate_embedding(query)
+        query_embedding = self.embedding_service.generate_embedding(query)
 
         all_embeddings: list[dict] = []
 
         if search_type in {"both", "project"}:
-            project_embeddings = await self._load_embeddings_from_path(
+            project_embeddings = self._load_embeddings_from_path(
                 self.project_path, "project"
             )
             all_embeddings.extend(project_embeddings)
 
         if search_type in {"both", "user"}:
-            user_embeddings = await self._load_embeddings_from_path(
-                self.user_path, "user"
-            )
+            user_embeddings = self._load_embeddings_from_path(self.user_path, "user")
             all_embeddings.extend(user_embeddings)
 
         filtered: list[dict] = []
@@ -104,7 +99,7 @@ class SearchService:
         results.sort(key=lambda result: result.score, reverse=True)
         return results[:limit]
 
-    async def list_recent(self, options: dict | None = None) -> list[SearchResult]:
+    def list_recent(self, options: dict | None = None) -> list[SearchResult]:
         options = options or {}
         limit = int(options.get("limit", 10))
         search_type = options.get("type", "both")
@@ -114,11 +109,11 @@ class SearchService:
 
         if search_type in {"both", "project"}:
             all_embeddings.extend(
-                await self._load_embeddings_from_path(self.project_path, "project")
+                self._load_embeddings_from_path(self.project_path, "project")
             )
         if search_type in {"both", "user"}:
             all_embeddings.extend(
-                await self._load_embeddings_from_path(self.user_path, "user")
+                self._load_embeddings_from_path(self.user_path, "user")
             )
 
         if date_range:
@@ -151,7 +146,7 @@ class SearchService:
             for entry in filtered
         ]
 
-    async def read_entry(self, file_path: str) -> str | None:
+    def read_entry(self, file_path: str) -> str | None:
         resolved_path = Path(file_path).resolve()
         project_root = str(Path(self.project_path).resolve()) + os.sep
         user_root = str(Path(self.user_path).resolve()) + os.sep
@@ -164,11 +159,11 @@ class SearchService:
             return None
 
         try:
-            return await asyncio.to_thread(resolved_path.read_text, "utf-8")
+            return resolved_path.read_text("utf-8")
         except FileNotFoundError:
             return None
 
-    async def _load_embeddings_from_path(
+    def _load_embeddings_from_path(
         self, base_path: str, entry_type: str
     ) -> list[dict]:
         embeddings: list[dict] = []
@@ -178,23 +173,19 @@ class SearchService:
             return embeddings
 
         try:
-            day_dirs = await asyncio.to_thread(lambda: list(base.iterdir()))
-            for day_dir in day_dirs:
+            for day_dir in base.iterdir():
                 if not day_dir.is_dir() or not re.match(
                     r"^\d{4}-\d{2}-\d{2}$", day_dir.name
                 ):
                     continue
 
-                files = await asyncio.to_thread(lambda: list(day_dir.iterdir()))
                 embedding_files = [
-                    file for file in files if file.suffix == ".embedding"
+                    file for file in day_dir.iterdir() if file.suffix == ".embedding"
                 ]
 
                 for embedding_file in embedding_files:
                     try:
-                        content = await asyncio.to_thread(
-                            embedding_file.read_text, "utf-8"
-                        )
+                        content = embedding_file.read_text("utf-8")
                         embedding_data: EmbeddingData = json.loads(content)
                         embeddings.append({**embedding_data, "type": entry_type})
                     except Exception as error:  # noqa: BLE001

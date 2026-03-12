@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import random
 import re
 import sys
@@ -19,7 +18,7 @@ class JournalManager:
         self.user_journal_path = user_journal_path or resolve_user_journal_path()
         self.embedding_service = EmbeddingService.get_instance()
 
-    async def write_entry(self, content: str) -> None:
+    def write_entry(self, content: str) -> None:
         timestamp = datetime.now()
         date_string = self._format_date(timestamp)
         time_string = self._format_timestamp(timestamp)
@@ -27,16 +26,14 @@ class JournalManager:
         day_directory = Path(self.project_journal_path) / date_string
         file_path = day_directory / f"{time_string}.md"
 
-        await self._ensure_directory_exists(day_directory)
+        self._ensure_directory_exists(day_directory)
 
         formatted_entry = self._format_entry(content, timestamp)
-        await asyncio.to_thread(file_path.write_text, formatted_entry, "utf-8")
+        file_path.write_text(formatted_entry, "utf-8")
 
-        await self._generate_embedding_for_entry(
-            str(file_path), formatted_entry, timestamp
-        )
+        self._generate_embedding_for_entry(str(file_path), formatted_entry, timestamp)
 
-    async def write_thoughts(
+    def write_thoughts(
         self,
         thoughts: dict[str, str | None],
     ) -> None:
@@ -51,12 +48,12 @@ class JournalManager:
         }
 
         if project_thoughts["project_notes"]:
-            await self._write_thoughts_to_location(
+            self._write_thoughts_to_location(
                 project_thoughts, timestamp, self.project_journal_path
             )
 
         if any(value is not None for value in user_thoughts.values()):
-            await self._write_thoughts_to_location(
+            self._write_thoughts_to_location(
                 user_thoughts, timestamp, self.user_journal_path
             )
 
@@ -80,7 +77,7 @@ class JournalManager:
             f"{content}\n"
         )
 
-    async def _write_thoughts_to_location(
+    def _write_thoughts_to_location(
         self,
         thoughts: dict[str, str | None],
         timestamp: datetime,
@@ -92,14 +89,12 @@ class JournalManager:
         day_directory = Path(base_path) / date_string
         file_path = day_directory / f"{time_string}.md"
 
-        await self._ensure_directory_exists(day_directory)
+        self._ensure_directory_exists(day_directory)
 
         formatted_entry = self._format_thoughts(thoughts, timestamp)
-        await asyncio.to_thread(file_path.write_text, formatted_entry, "utf-8")
+        file_path.write_text(formatted_entry, "utf-8")
 
-        await self._generate_embedding_for_entry(
-            str(file_path), formatted_entry, timestamp
-        )
+        self._generate_embedding_for_entry(str(file_path), formatted_entry, timestamp)
 
     def _format_thoughts(
         self, thoughts: dict[str, str | None], timestamp: datetime
@@ -122,16 +117,17 @@ class JournalManager:
         if thoughts.get("world_knowledge"):
             sections.append(f"## World Knowledge\n\n{thoughts['world_knowledge']}")
 
+        body = "\n\n".join(sections)
         return (
             "---\n"
             f'title: "{time_display} - {date_display}"\n'
             f"date: {timestamp.isoformat()}\n"
             f"timestamp: {int(timestamp.timestamp() * 1000)}\n"
             "---\n\n"
-            f"{'\n\n'.join(sections)}\n"
+            f"{body}\n"
         )
 
-    async def _generate_embedding_for_entry(
+    def _generate_embedding_for_entry(
         self, file_path: str, content: str, timestamp: datetime
     ) -> None:
         try:
@@ -139,7 +135,7 @@ class JournalManager:
             if len(text.strip()) == 0:
                 return
 
-            embedding = await self.embedding_service.generate_embedding(text)
+            embedding = self.embedding_service.generate_embedding(text)
 
             embedding_data: EmbeddingData = {
                 "embedding": embedding,
@@ -149,14 +145,14 @@ class JournalManager:
                 "path": file_path,
             }
 
-            await self.embedding_service.save_embedding(file_path, embedding_data)
+            self.embedding_service.save_embedding(file_path, embedding_data)
         except Exception as error:  # noqa: BLE001
             print(
                 f"Failed to generate embedding for {file_path}: {error}",
                 file=sys.stderr,
             )
 
-    async def generate_missing_embeddings(self) -> int:
+    def generate_missing_embeddings(self) -> int:
         count = 0
         paths = [self.project_journal_path, self.user_journal_path]
 
@@ -166,15 +162,13 @@ class JournalManager:
                 continue
 
             try:
-                for day_dir in await asyncio.to_thread(lambda: list(base.iterdir())):
+                for day_dir in base.iterdir():
                     if not day_dir.is_dir() or not re.match(
                         r"^\d{4}-\d{2}-\d{2}$", day_dir.name
                     ):
                         continue
 
-                    for file_path in await asyncio.to_thread(
-                        lambda: list(day_dir.iterdir())
-                    ):
+                    for file_path in day_dir.iterdir():
                         if file_path.suffix != ".md":
                             continue
 
@@ -186,10 +180,10 @@ class JournalManager:
                             f"Generating missing embedding for {file_path}",
                             file=sys.stderr,
                         )
-                        content = await asyncio.to_thread(file_path.read_text, "utf-8")
+                        content = file_path.read_text("utf-8")
                         extracted = self._extract_timestamp_from_path(str(file_path))
                         timestamp = extracted or datetime.now()
-                        await self._generate_embedding_for_entry(
+                        self._generate_embedding_for_entry(
                             str(file_path), content, timestamp
                         )
                         count += 1
@@ -223,9 +217,9 @@ class JournalManager:
             int(seconds),
         )
 
-    async def _ensure_directory_exists(self, directory: Path) -> None:
+    def _ensure_directory_exists(self, directory: Path) -> None:
         try:
-            await asyncio.to_thread(directory.mkdir, parents=True, exist_ok=True)
+            directory.mkdir(parents=True, exist_ok=True)
         except Exception as error:  # noqa: BLE001
             raise RuntimeError(
                 f"Failed to create journal directory at {directory}: {error}"
